@@ -1,0 +1,142 @@
+from flask import Flask, request, render_template_string
+import sqlite3
+
+app = Flask(_name_)
+
+# Database Setup
+conn = sqlite3.connect("houses.db", check_same_thread=False)
+cur = conn.cursor()
+
+cur.execute("""
+CREATE TABLE IF NOT EXISTS houses(
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+location TEXT,
+rent INTEGER,
+bhk TEXT
+)
+""")
+conn.commit()
+
+HTML = """
+<!DOCTYPE html>
+<html>
+<head>
+<title>House Rental Management</title>
+<style>
+body{
+font-family:Arial;
+background:#f4f4f4;
+padding:20px;
+}
+.container{
+max-width:900px;
+margin:auto;
+background:white;
+padding:20px;
+border-radius:10px;
+}
+input{
+padding:10px;
+margin:5px;
+width:200px;
+}
+button{
+padding:10px;
+background:blue;
+color:white;
+border:none;
+}
+table{
+width:100%;
+margin-top:20px;
+border-collapse:collapse;
+}
+th,td{
+border:1px solid #ddd;
+padding:10px;
+text-align:center;
+}
+th{
+background:#007bff;
+color:white;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>House Rental Management System</h1>
+
+<form method="POST" action="/add">
+<input type="text" name="location" placeholder="Location" required>
+<input type="number" name="rent" placeholder="Rent" required>
+<input type="text" name="bhk" placeholder="BHK" required>
+<button>Add House</button>
+</form>
+
+<br>
+
+<form method="GET">
+<input type="text" name="search" placeholder="Search Location">
+<button type="submit">Search</button>
+</form>
+
+<table>
+<tr>
+<th>ID</th>
+<th>Location</th>
+<th>Rent</th>
+<th>BHK</th>
+</tr>
+
+{% for house in houses %}
+<tr>
+<td>{{house[0]}}</td>
+<td>{{house[1]}}</td>
+<td>{{house[2]}}</td>
+<td>{{house[3]}}</td>
+</tr>
+{% endfor %}
+
+</table>
+</div>
+
+</body>
+</html>
+"""
+
+@app.route("/")
+def home():
+    search = request.args.get("search")
+
+    if search:
+        cur.execute(
+            "SELECT * FROM houses WHERE location LIKE ?",
+            ('%' + search + '%',)
+        )
+    else:
+        cur.execute("SELECT * FROM houses")
+
+    houses = cur.fetchall()
+    return render_template_string(HTML, houses=houses)
+
+@app.route("/add", methods=["POST"])
+def add():
+    location = request.form["location"]
+    rent = request.form["rent"]
+    bhk = request.form["bhk"]
+
+    cur.execute(
+        "INSERT INTO houses(location,rent,bhk) VALUES(?,?,?)",
+        (location, rent, bhk)
+    )
+
+    conn.commit()
+
+    cur.execute("SELECT * FROM houses")
+    houses = cur.fetchall()
+
+    return render_template_string(HTML, houses=houses)
+
+if _name_ == "_main_":
+    app.run(debug=True)
